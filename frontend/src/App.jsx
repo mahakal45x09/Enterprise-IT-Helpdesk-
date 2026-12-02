@@ -1,39 +1,44 @@
 import { useEffect, useState } from "react";
-import { fetchHealthStatus } from "./api/client";
-
-const ROLES = [
-  "Employee",
-  "L1 Support Engineer",
-  "L2 Support Engineer",
-  "L3 Support Engineer",
-  "Admin",
-];
-
-const SIMULATED_CATEGORIES = [
-  "SAP Login & Authorization",
-  "SAP MM (Materials Management)",
-  "SAP PP (Production Planning)",
-  "SAP SD (Sales & Distribution)",
-  "SAP FI/CO (Finance & Controlling)",
-  "Printers & Barcode Scanners",
-  "Plant Network & VPN",
-  "Warehouse & Dispatch Apps",
-];
+import {
+  fetchCategories,
+  fetchHealthStatus,
+  fetchPlants,
+  fetchRoles,
+  fetchSlaPolicies,
+} from "./api/client";
 
 export default function App() {
   const [health, setHealth] = useState(null);
+  const [roles, setRoles] = useState([]);
+  const [plants, setPlants] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [slaPolicies, setSlaPolicies] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
 
-    async function loadHealth() {
+    async function loadSystemSnapshot() {
       try {
-        const data = await fetchHealthStatus();
-        if (active) {
-          setHealth(data);
-          setError("");
+        const healthData = await fetchHealthStatus();
+        if (!active) return;
+        setHealth(healthData);
+        setError("");
+
+        if (healthData.database === "connected") {
+          const [rolesData, plantsData, categoriesData, slaData] =
+            await Promise.all([
+              fetchRoles(),
+              fetchPlants(),
+              fetchCategories(),
+              fetchSlaPolicies(),
+            ]);
+          if (!active) return;
+          setRoles(rolesData);
+          setPlants(plantsData);
+          setCategories(categoriesData);
+          setSlaPolicies(slaData);
         }
       } catch {
         if (active) {
@@ -46,7 +51,7 @@ export default function App() {
       }
     }
 
-    loadHealth();
+    loadSystemSnapshot();
     return () => {
       active = false;
     };
@@ -61,11 +66,11 @@ export default function App() {
               Enterprise IT Helpdesk &amp; SAP Support System
             </h1>
             <p className="text-sm text-slate-500">
-              Educational Manufacturing IT Operations Simulation — Phase 1 Setup
+              Educational Manufacturing IT Operations Simulation — Phase 3 DB Integration
             </p>
           </div>
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-            Phase 1 Ready
+            Phase 3 Ready
           </span>
         </div>
       </header>
@@ -73,31 +78,41 @@ export default function App() {
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-semibold text-slate-800">
-            Backend API Connectivity
+            Backend &amp; PostgreSQL Connectivity
           </h2>
           {loading && (
             <p className="mt-2 text-sm text-slate-500">
-              Checking FastAPI service health...
+              Checking FastAPI and PostgreSQL health...
             </p>
           )}
           {!loading && health && (
             <div className="mt-3 grid gap-4 sm:grid-cols-4">
-              <div className="rounded-lg bg-emerald-50 p-3">
-                <p className="text-xs font-medium text-emerald-700">Status</p>
-                <p className="mt-1 text-sm font-semibold text-emerald-900">
+              <div
+                className={`rounded-lg p-3 ${
+                  health.status === "healthy" ? "bg-emerald-50" : "bg-amber-50"
+                }`}
+              >
+                <p className="text-xs font-medium text-slate-600">API Status</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">
                   {health.status}
+                </p>
+              </div>
+              <div
+                className={`rounded-lg p-3 ${
+                  health.database === "connected"
+                    ? "bg-emerald-50"
+                    : "bg-rose-50"
+                }`}
+              >
+                <p className="text-xs font-medium text-slate-600">PostgreSQL</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">
+                  {health.database}
                 </p>
               </div>
               <div className="rounded-lg bg-slate-100 p-3">
                 <p className="text-xs font-medium text-slate-600">Environment</p>
                 <p className="mt-1 text-sm font-semibold text-slate-900">
                   {health.environment}
-                </p>
-              </div>
-              <div className="rounded-lg bg-slate-100 p-3">
-                <p className="text-xs font-medium text-slate-600">Version</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
-                  {health.version}
                 </p>
               </div>
               <div className="rounded-lg bg-slate-100 p-3">
@@ -110,8 +125,7 @@ export default function App() {
           )}
           {!loading && error && (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              {error} Start FastAPI with{" "}
-              <code className="font-mono">uvicorn app.main:app --reload</code>.
+              {error}
             </p>
           )}
         </section>
@@ -119,15 +133,20 @@ export default function App() {
         <div className="grid gap-6 md:grid-cols-2">
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="text-base font-semibold text-slate-800">
-              Planned Support Roles (RBAC)
+              RBAC Roles ({roles.length})
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-slate-600">
-              {ROLES.map((role) => (
+              {roles.map((role) => (
                 <li
-                  key={role}
-                  className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2"
+                  key={role.id}
+                  className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 px-3 py-2"
                 >
-                  {role}
+                  <span className="font-medium text-slate-800">
+                    {role.display_name}
+                  </span>
+                  <span className="font-mono text-xs text-slate-500">
+                    {role.name}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -135,15 +154,62 @@ export default function App() {
 
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="text-base font-semibold text-slate-800">
-              Simulated Manufacturing &amp; SAP Categories
+              Demo SLA Policies ({slaPolicies.length})
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm text-slate-600">
+              {slaPolicies.map((sla) => (
+                <li
+                  key={sla.id}
+                  className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 px-3 py-2"
+                >
+                  <span className="font-medium text-slate-800">
+                    {sla.priority}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    Resp {sla.response_time_minutes}m / Res{" "}
+                    {Math.round(sla.resolution_time_minutes / 60)}h
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-base font-semibold text-slate-800">
+              Simulated Manufacturing Plants ({plants.length})
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm text-slate-600">
+              {plants.map((plant) => (
+                <li
+                  key={plant.id}
+                  className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 px-3 py-2"
+                >
+                  <span className="font-medium text-slate-800">
+                    {plant.name}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {plant.city}, {plant.state}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-base font-semibold text-slate-800">
+              Incident Categories ({categories.length})
             </h2>
             <ul className="mt-3 grid grid-cols-1 gap-2 text-sm text-slate-600 sm:grid-cols-2">
-              {SIMULATED_CATEGORIES.map((category) => (
+              {categories.map((category) => (
                 <li
-                  key={category}
+                  key={category.id}
                   className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2"
                 >
-                  {category}
+                  <p className="font-medium text-slate-800">{category.name}</p>
+                  <p className="text-xs text-slate-500">
+                    Default: {category.default_support_tier}
+                    {category.is_sap_related ? " · Simulated SAP" : ""}
+                  </p>
                 </li>
               ))}
             </ul>

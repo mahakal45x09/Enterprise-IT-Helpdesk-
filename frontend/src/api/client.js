@@ -15,3 +15,23 @@ export async function fetchHealthStatus() {
   const response = await apiClient.get("/health");
   return response.data;
 }
+
+export async function fetchRoles() {
+  const response = await apiClient.get("/metadata/roles");
+  return response.data;
+}
+
+export async function fetchPlants() {
+  const response = await apiClient.get("/metadata/plants");
+  return response.data;
+}
+
+export async function fetchCategories() {
+  const response = await apiClient.get("/metadata/categories");
+  return response.data;
+}
+
+export async function fetchSlaPolicies() {
+  const response = await apiClient.get("/metadata/sla-policies");
+  return response.data;
+}

@@ -6,6 +6,7 @@ class HealthResponse(BaseModel):
     """Schema returned by the service health-check endpoint."""
 
     status: str
+    database: str
     service: str
     environment: str
     version: str

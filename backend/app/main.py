@@ -1,5 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import api_router
 from app.core.config import settings
@@ -26,6 +28,16 @@ def create_application() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @application.exception_handler(SQLAlchemyError)
+    async def sqlalchemy_exception_handler(
+        _request: Request, _exc: SQLAlchemyError
+    ) -> JSONResponse:
+        """Return a safe 503 response without exposing internal database errors."""
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Database service is temporarily unavailable."},
+        )
 
     application.include_router(api_router, prefix=settings.API_V1_PREFIX)
 

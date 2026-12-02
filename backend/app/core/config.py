@@ -12,12 +12,24 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Enterprise IT Helpdesk & SAP Support System"
     APP_ENV: str = "development"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0.3.0"
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
 
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8000
+
+    # PostgreSQL configuration
+    POSTGRES_SERVER: str = "localhost"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_USER: str = "helpdesk_admin"
+    POSTGRES_PASSWORD: str = "change_this_local_dev_password"
+    POSTGRES_DB: str = "enterprise_helpdesk_db"
+    DATABASE_URL: str = (
+        "postgresql+psycopg://helpdesk_admin:change_this_local_dev_password"
+        "@localhost:5432/enterprise_helpdesk_db"
+    )
+    SQLALCHEMY_ECHO: bool = False
 
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",
